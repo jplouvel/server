@@ -16,6 +16,7 @@ use NCU\Resource\Permission\IRestrictionProvider;
 use NCU\Search\IAccountScopedSearchProvider;
 use OC\AppFramework\DependencyInjection\DIContainer;
 use OC\Support\CrashReport\Registry;
+use OCP\App\IAppAccessFilter;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Middleware;
@@ -189,6 +190,9 @@ class RegistrationContext {
 
 	/** @var list<ServiceRegistration<IRestrictionProvider>> */
 	private array $resourceRestrictionProviders = [];
+
+	/** @var ServiceRegistration<IAppAccessFilter>[] */
+	private array $appAccessFilters = [];
 
 	public function __construct(
 		private LoggerInterface $logger,
@@ -552,6 +556,14 @@ class RegistrationContext {
 			public function registerResourceRestrictionProvider(string $class): void {
 				$this->context->registerResourceRestrictionProvider($this->appId, $class);
 			}
+
+			#[\Override]
+			public function registerAppAccessFilter(string $appAccessFilterClass): void {
+				$this->context->registerAppAccessFilter(
+					$this->appId,
+					$appAccessFilterClass
+				);
+			}
 		};
 	}
 
@@ -807,6 +819,13 @@ class RegistrationContext {
 	 */
 	public function registerResourceRestrictionProvider(string $appId, string $class): void {
 		$this->resourceRestrictionProviders[] = new ServiceRegistration($appId, $class);
+	}
+
+	/**
+	 * @psalm-param class-string<IAppAccessFilter> $class
+	 */
+	public function registerAppAccessFilter(string $appId, string $class): void {
+		$this->appAccessFilters[] = new ServiceRegistration($appId, $class);
 	}
 
 	/**
@@ -1221,26 +1240,5 @@ class RegistrationContext {
 	 */
 	public function getGlobalScaleService(): ?string {
 		return $this->globalScaleService;
-	}
-
-	/**
-	 * @return list<ServiceRegistration<IResourceType>>
-	 */
-	public function getResourceTypes(): array {
-		return $this->resourceTypes;
-	}
-
-	/**
-	 * @return list<ServiceRegistration<IPermission>>
-	 */
-	public function getResourcePermissions(): array {
-		return $this->resourcePermissions;
-	}
-
-	/**
-	 * @return list<ServiceRegistration<IRestrictionProvider>>
-	 */
-	public function getResourceRestrictionProviders(): array {
-		return $this->resourceRestrictionProviders;
 	}
 }
